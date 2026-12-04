@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050706">
+  <meta name="description" content="Neo is a private cinema for Windows: 1.52 million films and series searchable offline, a player that does what you ask, 128 live channels, and no ads or tracking. Invite only, with a key for each account.">
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="preload" href="./fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Decide before first paint whether the boot screen and the choice show.
+    // They show once per browser session; a link to a section, or ?intro=0,
+    // goes straight to the page.
+    (() => {
+      const root = document.documentElement;
+      root.classList.add('js');
+      let mode = null;
+      try {
+        if (new URLSearchParams(location.search).get('intro') === '0') sessionStorage.setItem('neo-show-mode', 'red');
+        if (location.hash.length > 1 && !sessionStorage.getItem('neo-show-mode')) sessionStorage.setItem('neo-show-mode', 'red');
+        mode = sessionStorage.getItem('neo-show-mode');
+      } catch { mode = 'red'; }
+      if (mode === 'red' || mode === 'blue') root.classList.add(`mode-${mode}`);
+      else {
+        root.classList.add('prologue');
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      }
+    })();
+  </script>
+  <title>Neo — Every film. Zero noise.</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <canvas id="rain" class="rain" aria-hidden="true"></canvas>
+
+  <!-- Prologue: a short boot, then a choice of two ways in. Shown once per session. -->
+  <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="choiceTitle" aria-describedby="choiceSub">
+    <section class="boot" id="boot" aria-hidden="true">
+      <p class="boot-head"><span>neo://boot</span><span>v<span data-rel="version">1.0.0</span> · 127.0.0.1</span></p>
+      <ol class="boot-lines" id="bootLines">
+        <li><span class="boot-k">mounting the offline index</span><span class="boot-v">1,520,047 titles</span></li>
+        <li><span class="boot-k">arming Morpheus</span><span class="boot-v">17 filter lists</span></li>
+        <li><span class="boot-k">tuning live channels</span><span class="boot-v">128 found</span></li>
+        <li><span class="boot-k">verifying your key</span><span class="boot-v">valid</span></li>
+        <li><span class="boot-k">phoning home</span><span class="boot-v">key check only</span></li>
+      </ol>
+      <div class="boot-bar"><span class="boot-cells" id="bootCells"></span><span class="boot-pct" id="bootPct">0%</span></div>
+    </section>
+
+    <section class="choice" id="choice">
+      <p class="choice-kicker">Prologue</p>
+      <h2 class="choice-title" id="choiceTitle">Choose how you see it.</h2>
+      <p class="choice-sub" id="choiceSub">One way shows you everything Neo does. The other skips the story and hands you the installer.</p>
+      <div class="pills" id="pills">
+        <button type="button" class="pill-choice is-red" data-pill="red">
+          <span class="capsule" aria-hidden="true"><i></i></span>
+          <span class="pill-name" aria-hidden="true">Red</span>
+          <strong>Show me everything</strong>
+          <span class="pill-note">Seven chapters, about three minutes.</span>
+        </button>
+        <button type="button" class="pill-choice is-blue" data-pill="blue">
+          <span class="capsule" aria-hidden="true"><i></i></span>
+          <span class="pill-name" aria-hidden="true">Blue</span>
+          <strong>Just the download</strong>
+          <span class="pill-note">Straight to Neo Setup. No story.</span>
+        </button>
+      </div>
+      <p class="choice-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> choose <kbd>Enter</kbd> take it <kbd>Esc</kbd> go straight in</p>
+    </section>
+
+    <button type="button" class="intro-skip" id="introSkip">Skip</button>
+  </div>
+
+  <!-- Chapter marker for the story (red pill). -->
+  <div class="hud" id="hud" aria-hidden="true">
+    <span class="hud-no"><b id="hudNo">01</b>/07</span>
+    <span class="hud-name" id="hudName">The noise</span>
+    <span class="hud-bar"><i id="hudFill"></i></span>
+  </div>
+
+  <header class="dock-wrap">
+    <nav class="dock" aria-label="Primary">
+      <a class="brand" href="#top" aria-label="Neo, back to the top">
+        <img src="./assets/logo.svg" alt="" width="22" height="22">
+        <span>Neo</span>
+      </a>
+      <div class="dock-links" id="dockLinks">
+        <span class="dock-pill" aria-hidden="true"></span>
+        <a href="#inside" data-nav="inside">Inside</a>
+        <a href="#motion" data-nav="motion">Motion</a>
+        <a href="#features" data-nav="features">Features</a>
+        <a href="#try" data-nav="try">Try it</a>
+        <a href="#engine" data-nav="engine">Privacy</a>
+      </div>
+      <div class="dock-end">
+        <a class="btn btn-primary btn-sm" href="#download">Download</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="heroTitle">
+      <div class="wrap hero-copy">
+        <p class="kicker rise"><span class="live-dot" aria-hidden="true"></span>Neo for Windows · Version <span data-rel="version">1.0.0</span></p>
+        <p class="transmission hero-transmission rise">Every service wants your attention, an ad break and one more reason to keep you scrolling.</p>
+        <h1 id="heroTitle" class="display" data-decode>
+          <span class="line">Every film.</span>
+          <span class="line line-accent">Zero noise.</span>
+        </h1>
+        <p class="lede rise">A private cinema for your PC. One and a half million films and series you can search offline, a player that does what you ask, and no ads or tracking. It's invite only, with a key for each account.</p>
+        <div class="hero-actions rise">
+          <a class="btn btn-primary" href="#download">Download for Windows</a>
+          <a class="btn btn-glass" href="#motion">See it move</a>
+        </div>
+      </div>
+
+      <div class="stage" id="heroStage">
+        <figure class="window hero-window" id="heroWindow">
+          <div class="window-bar" aria-hidden="true">
+            <span class="window-title"><img src="./assets/logo.svg" alt="">Neo</span>
+            <span class="window-controls"><i></i><i></i><i></i></span>
+          </div>
+          <div class="window-screen">
+            <img id="heroShot" src="./assets/screen-home.webp" width="1440" height="900" fetchpriority="high" alt="Neo's Home page: a large featured title above rows of films and series, under a floating glass dock">
+          </div>
+          <div class="window-glow" aria-hidden="true"></div>
+        </figure>
+        <ul class="float-chips" aria-hidden="true">
+          <li class="chip chip-a"><kbd>A</kbd> Repeat 0:04 – 0:09</li>
+          <li class="chip chip-b"><kbd>Ctrl</kbd><kbd>K</kbd> New collection</li>
+          <li class="chip chip-c"><span class="chip-dot"></span>Saved to Library</li>
+          <li class="chip chip-d">Volume 200%</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Numbers -->
+    <section class="numbers wrap" aria-label="Neo in numbers">
+      <div class="number"><strong data-count="1520047" data-short="1.52M">1.52M</strong><span>titles in the offline index</span></div>
+      <div class="number"><strong data-count="128">128</strong><span>live channels, played by Neo</span></div>
+      <div class="number"><strong data-count="17">17</strong><span>filter lists in Morpheus</span></div>
+      <div class="number"><strong data-count="0">0</strong><span>ads or trackers built in</span></div>
+    </section>
+
+    <!-- Inside: sticky story -->
+    <section class="block" id="inside" aria-labelledby="insideTitle">
+      <div class="wrap">
+        <header class="block-head">
+          <p class="eyebrow chap"><span class="chap-no">Ch. 02</span>Inside</p>
+          <p class="transmission">You're in. This is what it looks like when nothing is shouting at you.</p>
+          <h2 id="insideTitle" data-decode>Designed to get out of the picture’s way.</h2>
+          <p class="lede">One glass dock up top, quiet obsidian underneath, and phosphor green only where it means something.</p>
+        </header>
+
+        <div class="story">
+          <ol class="story-steps">
+            <li class="story-step is-active" data-step="0">
+              <span class="step-num">01 · Home</span>
+              <h3>Pick up where you stopped.</h3>
+              <p>Continue watching stays first. Swipe the featured title with momentum, reorder or hide rows, or let Surprise me choose.</p>
+              <figure class="story-inline"><img src="./assets/screen-home.webp" loading="lazy" alt="Neo Home page"></figure>
+            </li>
+            <li class="story-step" data-step="1">
+              <span class="step-num">02 · Details</span>
+              <h3>Everything about a title, in one sheet.</h3>
+              <p>Seasons with watched marks, your rating, collections and a private note. Pull the sheet down to let it go.</p>
+              <figure class="story-inline"><img src="./assets/screen-detail.webp" loading="lazy" alt="A title's details sheet"></figure>
+            </li>
+            <li class="story-step" data-step="2">
+              <span class="step-num">03 · Player</span>
+              <h3>A player that does what you ask.</h3>
+              <p>A–B repeat, frame previews on the scrubber, turn and mirror, volume up to 200%, subtitles in your colour and height, and a queue for the files you drop.</p>
+              <figure class="story-inline"><img src="./assets/screen-player.webp" loading="lazy" alt="Neo's player on Street Fighter, with a frame preview over the scrubber"></figure>
+            </li>
+            <li class="story-step" data-step="3">
+              <span class="step-num">04 · Library</span>
+              <h3>Your watching, counted.</h3>
+              <p>What you watched this week, your top genre, collections in their own rows, and your history as a CSV that opens cleanly in Excel.</p>
+              <figure class="story-inline"><img src="./assets/screen-library.webp" loading="lazy" alt="Library with viewing stats and collections"></figure>
+            </li>
+            <li class="story-step" data-step="4">
+              <span class="step-num">05 · Settings</span>
+              <h3>Make it yours.</h3>
+              <p>Liquid glass or Sharp edge, interface size from 90 to 125%, high contrast, Calm motion, card size and the page Neo opens on.</p>
+              <figure class="story-inline"><img src="./assets/screen-settings.webp" loading="lazy" alt="Neo Settings"></figure>
+            </li>
+            <li class="story-step" data-step="5">
+              <span class="step-num">06 · Keyboard</span>
+              <h3>Everything is a keystroke away.</h3>
+              <p>Ctrl+K finds any title or command. Space takes a quick look at the title you're on, and P, S, W and X act on it. Press ? for every shortcut.</p>
+              <figure class="story-inline"><img src="./assets/screen-palette.webp" loading="lazy" alt="The command palette"></figure>
+            </li>
+          </ol>
+
+          <div class="story-stage" aria-hidden="true">
+            <div class="window story-window">
+              <div class="window-bar">
+                <span class="window-title"><img src="./assets/logo.svg" alt="">Neo</span>
+                <span class="story-progress"><i id="storyFill"></i></span>
+              </div>
+              <div class="story-frames">
+                <img class="is-active" src="./assets/screen-home.webp" loading="lazy" alt="">
+                <img src="./assets/screen-detail.webp" loading="lazy" alt="">
+                <img src="./assets/screen-player.webp" loading="lazy" alt="">
+                <img src="./assets/screen-library.webp" loading="lazy" alt="">
+                <img src="./assets/screen-settings.webp" loading="lazy" alt="">
+                <img src="./assets/screen-palette.webp" loading="lazy" alt="">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Motion -->
+    <section class="block motion" id="motion" aria-labelledby="motionTitle">
+      <div class="wrap">
+        <header class="block-head center">
+          <p class="eyebrow chap"><span class="chap-no">Ch. 03</span>Physics</p>
+          <p class="transmission">In here, things have weight. Push them and they push back.</p>
+          <h2 id="motionTitle" data-decode>Built to feel physical.</h2>
+          <p class="lede">Every move in Neo is a spring, not a timer. Catch anything mid-flight and it follows your hand. Flick it and it carries the speed.</p>
+        </header>
+
+        <div class="reel">
+          <div class="reel-tabs" role="tablist" aria-label="Motion clips" id="reelTabs">
+            <span class="reel-pill" aria-hidden="true"></span>
+            <button type="button" role="tab" aria-selected="true" data-clip="dock">Dock</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="hero">Featured</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="sheet">Details sheet</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="menus">Menus</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="player">Player</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="settings">Settings</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="quicklook">Quick look</button>
+            <button type="button" role="tab" aria-selected="false" data-clip="touches">Small touches</button>
+          </div>
+          <figure class="window reel-window">
+            <div class="window-bar" aria-hidden="true">
+              <span class="window-title"><img src="./assets/logo.svg" alt="">Neo</span>
+              <span class="reel-caption" id="reelCaption">The page pill springs between tabs.</span>
+            </div>
+            <div class="window-screen">
+              <video id="reelVideo" muted loop playsinline preload="metadata" poster="./assets/motion-dock.jpg" aria-label="Neo's dock: the page pill springs between tabs">
+                <source src="./assets/motion-dock.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="reel-play" id="reelPlay" hidden>Play clip</button>
+            </div>
+          </figure>
+        </div>
+
+        <ul class="principles">
+          <li><strong>Springs, not timers</strong><span>Nothing waits for an animation to finish.</span></li>
+          <li><strong>Caught mid-flight</strong><span>Grab a closing sheet and it follows your hand.</span></li>
+          <li><strong>Momentum</strong><span>A quick flick goes further than a slow drag.</span></li>
+          <li><strong>Calm motion</strong><span>One switch turns it all down to gentle fades.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Features bento -->
+    <section class="block" id="features" aria-labelledby="featuresTitle">
+      <div class="wrap">
+        <header class="block-head">
+          <p class="eyebrow chap"><span class="chap-no">Ch. 04</span>The ledger</p>
+          <p class="transmission">Every change is written down, and a machine checks most of them.</p>
+          <h2 id="featuresTitle"><span data-feature-total>131</span> new things in Neo 1.</h2>
+          <p class="lede">Every feature is one line in the ledger. <span data-feature-verified>112</span> of them have an automated check that drives the real app.</p>
+        </header>
+
+        <div class="bento">
+          <article class="tile tile-player" data-demo>
+            <header><span class="tile-count" data-feature-count="Player">47</span><h3>Player</h3></header>
+            <p>A–B repeat, frame previews, bookmarks, volume boost, a queue for dropped files.</p>
+            <div class="demo-scrub" aria-hidden="true">
+              <div class="demo-thumb"><i></i></div>
+              <div class="demo-track"><span class="demo-ab"></span><span class="demo-head"></span><i class="demo-mark m1"></i><i class="demo-mark m2"></i></div>
+              <div class="demo-times"><span>0:04</span><span>Repeating 0:04 – 0:09</span><span>0:20</span></div>
+            </div>
+          </article>
+
+          <article class="tile tile-library" data-demo>
+            <header><span class="tile-count" data-feature-count="Library">14</span><h3>Library</h3></header>
+            <p>Viewing stats, collections, notes and a history you can export.</p>
+            <div class="demo-stats" aria-hidden="true">
+              <div><b data-demo-count="12">12</b><span>films</span></div>
+              <div><b data-demo-count="38">38</b><span>episodes</span></div>
+              <div class="is-accent"><b>Drama</b><span>top genre</span></div>
+            </div>
+          </article>
+
+          <article class="tile tile-browse" data-demo>
+            <header><span class="tile-count" data-feature-count="Browsing">29</span><h3>Browsing</h3></header>
+            <p>Quick look, Not interested, keys on any title, and rows you can reorder.</p>
+            <div class="demo-row" aria-hidden="true" id="demoRow">
+              <i class="poster p1"></i><i class="poster p2"></i><i class="poster p3"></i><i class="poster p4"></i><i class="poster p5"></i>
+            </div>
+          </article>
+
+          <article class="tile tile-settings" data-demo>
+            <header><span class="tile-count" data-feature-count="Settings">26</span><h3>Settings &amp; palette</h3></header>
+            <p>Interface size, high contrast, two looks, backups and the command palette.</p>
+            <div class="demo-seg" aria-hidden="true"><span class="demo-seg-thumb"></span><i>90%</i><i>100%</i><i>110%</i><i>125%</i></div>
+          </article>
+
+          <article class="tile tile-live" data-demo>
+            <header><span class="tile-count" data-feature-count="Series">12</span><h3>Series &amp; Live</h3></header>
+            <p>Up next, PageUp to change channel, favourites, keep on top.</p>
+            <div class="demo-live" aria-hidden="true"><span class="live-dot"></span><span class="demo-channel">Channel <b>04</b></span><span class="demo-eq"><i></i><i></i><i></i><i></i></span></div>
+          </article>
+
+          <article class="tile tile-search" data-demo>
+            <header><span class="tile-count" data-feature-count="Search">5</span><h3>Search</h3></header>
+            <p>Recent searches, arrow keys, and the letters that matched.</p>
+            <div class="demo-search" aria-hidden="true"><span class="demo-caret">inter</span><ul><li><mark>Inter</mark>stellar</li><li>The <mark>Inter</mark>n</li><li><mark>Inter</mark>ior Chinatown</li></ul></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Try it -->
+    <section class="block" id="try" aria-labelledby="tryTitle">
+      <div class="wrap">
+        <header class="block-head">
+          <p class="eyebrow chap"><span class="chap-no">Ch. 05</span>Hands on</p>
+          <p class="transmission">No need to take anyone's word for it. Touch it.</p>
+          <h2 id="tryTitle" data-decode>Try Neo right here.</h2>
+          <p class="lede">A small slice of Discover, the episode spoiler shield, and what Morpheus stops while a stream loads.</p>
+        </header>
+
+        <div class="bench window">
+          <div class="bench-top">
+            <div class="bench-tabs" role="tablist" aria-label="Preview">
+              <span class="bench-pill" aria-hidden="true"></span>
+              <button type="button" role="tab" class="bench-tab" data-bench="discover" aria-selected="true">Discover</button>
+              <button type="button" role="tab" class="bench-tab" data-bench="episodes" aria-selected="false">Episodes</button>
+              <button type="button" role="tab" class="bench-tab" data-bench="shield" aria-selected="false">Morpheus</button>
+            </div>
+            <span class="bench-status"><span class="live-dot" aria-hidden="true"></span><span id="benchStatus">1,520,047 titles indexed offline</span></span>
+          </div>
+          <div id="benchBody" class="bench-body" role="tabpanel" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engine / privacy -->
+    <section class="block" id="engine" aria-labelledby="engineTitle">
+      <div class="wrap engine">
+        <header class="block-head">
+          <p class="eyebrow chap"><span class="chap-no">Ch. 06</span>Off the grid</p>
+          <p class="transmission">One key. No sync. Nothing else calls home.</p>
+          <h2 id="engineTitle" data-decode>Your library stays on this PC.</h2>
+          <p class="lede">Now and then your key checks in, only with the key server that issued it. It sends the key and account name, a device ID, the PC's name and the Neo and Windows versions, and never what you watch. Nothing else phones home: there's no sync, your history and saved titles stay here, and the parts that make Neo work all run on your machine.</p>
+        </header>
+        <div class="terminal window" id="terminal">
+          <div class="window-bar" aria-hidden="true">
+            <span class="window-title">neo · 127.0.0.1</span>
+            <span class="window-controls"><i></i><i></i><i></i></span>
+          </div>
+          <ol class="term-lines">
+            <li><span class="term-key">index</span><span class="term-val">1,520,047 films and series in a local SQLite index, searched off the main thread</span></li>
+            <li><span class="term-key">morpheus</span><span class="term-val">17 filter lists compiled into one 8.4 MB engine; ads and pop-ups stop before they load</span></li>
+            <li><span class="term-key">session</span><span class="term-val">streams play in their own isolated session under a strict content security policy</span></li>
+            <li><span class="term-key">files</span><span class="term-val">your MKV and MP4 files are served from 127.0.0.1 with byte ranges, so seeking is instant</span></li>
+            <li><span class="term-key">live</span><span class="term-val">128 channels played by Neo’s own player, with favourites and PageUp to change</span></li>
+            <li><span class="term-key">setup</span><span class="term-val">Neo’s own installer puts it in your user folder, with no admin prompt</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="block" id="download" aria-labelledby="downloadTitle">
+      <div class="wrap">
+        <div class="download window">
+          <header class="block-head center">
+            <img class="download-mark" src="./assets/mark.svg" alt="" width="56" height="56">
+            <p class="eyebrow chap"><span class="chap-no">Ch. 07</span>Your copy</p>
+            <p class="transmission">That's the whole story. Downloads open soon.</p>
+            <h2 id="downloadTitle" data-decode>Get Neo for Windows.</h2>
+            <p class="lede">Windows 10 and 11, 64-bit. The offline index, Morpheus and live channels are all inside. Nothing else to install; you enter your key the first time you open it.</p>
+          </header>
+          <div class="dl-cards">
+            <article class="dl-card">
+              <div class="dl-card-top"><h3>Neo Setup</h3><span class="tag" id="dlSetupSize">.exe</span></div>
+              <p>Installs for your Windows user only, with a Start menu shortcut, file associations and a clean uninstaller.</p>
+              <span id="dlSetupBtn" class="btn btn-primary is-off" aria-disabled="true">Coming soon</span>
+            </article>
+            <article class="dl-card">
+              <div class="dl-card-top"><h3>Neo Portable</h3><span class="tag" id="dlPortableSize">.zip</span></div>
+              <p>Unzip anywhere, even a USB drive, and run <code>Neo.exe</code>. Nothing is written to the registry.</p>
+              <span id="dlPortableBtn" class="btn btn-glass is-off" aria-disabled="true">Coming soon</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span>Neo, a private cinema for Windows.</span>
+      <button type="button" class="replay-intro" id="replayIntro">Replay the intro and choose again</button>
+      <span class="mono">v<span data-rel="version">1.0.0</span> · 127.0.0.1</span>
+    </div>
+    <p class="wordmark" aria-hidden="true">Neo</p>
+  </footer>
+
+  <script src="./release-data.js"></script>
+  <script src="./features-data.js"></script>
+  <script src="./cutscene.js"></script>
+  <script src="./showcase.js"></script>
+</body>
+</html>
